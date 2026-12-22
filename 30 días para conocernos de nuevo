@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>30 días para conocernos de nuevo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gold: '#d4a942',
+            'gold-light': '#e5be60',
+            'card-yellow': '#f4c430',
+            'done-red': '#dc2626',
+            'done-green': '#16a34a',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Subtle reveal animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Polaroid frame subtle hover */
+    .polaroid-frame {
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+    .polaroid-frame:hover {
+      transform: rotate(-1deg) scale(1.015);
+      box-shadow: 0 20px 40px rgba(212, 169, 66, 0.18);
+    }
+
+    /* Challenge item transition */
+    .challenge-item {
+      transition: background-color 0.25s ease, transform 0.2s ease, opacity 0.3s ease;
+    }
+    .challenge-item:hover {
+      background-color: rgba(212, 169, 66, 0.06);
+    }
+    .challenge-completed .challenge-text {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+
+    /* Roulette container & canvas responsiveness */
+    .roulette-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+    .roulette-pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 28px solid #f4c430;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+      z-index: 20;
+    }
+    .spin-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .spin-btn:hover:not(:disabled) {
+      transform: translate(-50%, -50%) scale(1.08);
+      box-shadow: 0 0 22px rgba(244, 196, 48, 0.55);
+    }
+    .spin-btn:active:not(:disabled) {
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Yellow card subtle pulse on new challenge */
+    @keyframes cardPop {
+      0% { transform: scale(0.97); opacity: 0.85; }
+      50% { transform: scale(1.015); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .card-pop {
+      animation: cardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased bg-black text-white selection:bg-gold selection:text-black overflow-x-hidden">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ==========================================
+       SECCIÓN 1: HERO (Fondo Negro #000000)
+       ========================================== -->
+  <header class="bg-black min-h-[82vh] flex items-center justify-center px-6 py-16 md:py-24 relative overflow-hidden">
+    <!-- Subtle warm radial glow in background -->
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(212,169,66,0.08),transparent_55%)] pointer-events-none"></div>
+
+    <div class="max-w-5xl w-full mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-10 items-center relative z-10">
+      
+      <!-- Izquierda: Marco Polaroid para foto de pareja -->
+      <div class="md:col-span-5 flex justify-center reveal visible">
+        <div class="polaroid-frame relative bg-[#f8f6f0] p-3 pb-10 rounded-xl shadow-2xl w-full max-w-[300px] sm:max-w-[320px] group">
+          <div class="relative w-full aspect-[4/5] rounded-lg overflow-hidden bg-neutral-200">
+            <img
+              id="couple-photo"
+              src="https://placehold.co/400x500/222222/d4a942?text=Nuestra+Foto"
+              onerror="this.onerror=null;this.src='https://placehold.co/400x500/222222/d4a942?text=Nuestra+Foto';"
+              alt="Foto de pareja"
+              class="w-full h-full object-cover"
+            >
+            <!-- Botón sutil al pasar el mouse para cambiar foto -->
+            <label for="photo-upload"
+              class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center cursor-pointer text-white p-4 text-center">
+              <svg class="w-8 h-8 mb-2 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+              </svg>
+              <span class="text-sm font-medium tracking-wide">Subir o cambiar foto</span>
+              <span class="text-xs text-neutral-300 mt-1">Se guarda en tu navegador</span>
+            </label>
+            <input type="file" id="photo-upload" accept="image/*" class="hidden">
+          </div>
+          <p class="font-serif italic text-neutral-600 text-center text-sm mt-3 tracking-wide">
+            Nuestro espacio
+          </p>
+        </div>
+      </div>
+
+      <!-- Derecha: Título serif dorado -->
+      <div class="md:col-span-7 text-center md:text-left reveal visible" style="transition-delay: 150ms;">
+        <h1 class="font-serif text-gold leading-tight tracking-tight">
+          <span class="block text-6xl sm:text-7xl lg:text-8xl font-semibold">30 días</span>
+          <span class="block text-3xl sm:text-4xl lg:text-5xl font-normal italic mt-2 text-gold-light/95">
+            para conocernos de nuevo
+          </span>
+        </h1>
+        <p class="mt-6 text-neutral-400 text-base sm:text-lg max-w-lg mx-auto md:mx-0 font-light leading-relaxed">
+          Un recorrido de treinta pequeños retos para escucharnos, recordar lo que nos une y seguir eligiéndonos cada día.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center md:justify-start gap-4">
+          <a href="#retos" class="px-6 py-3 rounded-full border border-gold/50 text-gold hover:bg-gold hover:text-black transition-all duration-300 text-sm font-medium tracking-wide">
+            Ver los retos
+          </a>
+          <a href="#ruleta" class="px-6 py-3 rounded-full bg-gold text-black hover:bg-gold-light transition-all duration-300 text-sm font-semibold tracking-wide shadow-lg shadow-gold/15">
+            Girar la ruleta
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================
+       SECCIÓN 2: RETOS (Fondo Blanco #ffffff)
+       ========================================== -->
+  <section id="retos" class="bg-white text-neutral-900 px-5 sm:px-8 py-20 md:py-24">
+    <div class="max-w-6xl mx-auto">
+      
+      <!-- Header de la sección -->
+      <div class="text-center mb-12 reveal">
+        <h2 class="font-serif text-5xl sm:text-6xl text-gold font-semibold tracking-tight">
+          Retos
+        </h2>
+        <p class="mt-3 text-neutral-500 text-sm sm:text-base max-w-xl mx-auto">
+          Cada reto que cumplan quedará tachado con la fecha exacta de ese día.
+        </p>
+
+        <!-- Barra de progreso minimalista -->
+        <div class="mt-8 max-w-md mx-auto">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-medium text-neutral-600 mb-2">
+            <span>Progreso</span>
+            <span id="progress-text" class="text-neutral-900 font-semibold">0 / 30 completados</span>
+          </div>
+          <div class="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gold rounded-full transition-all duration-700 ease-out" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de 30 retos en 2 columnas (01-15 izq, 16-30 der en escritorio) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-2 reveal">
+        <div id="challenges-col-1" class="space-y-2"></div>
+        <div id="challenges-col-2" class="space-y-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       SECCIÓN 3: RULETA (Fondo Negro #000000)
+       ========================================== -->
+  <section id="ruleta" class="bg-black text-white px-5 sm:px-8 py-20 md:py-24 relative overflow-hidden">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(244,196,48,0.06),transparent_55%)] pointer-events-none"></div>
+
+    <div class="max-w-5xl mx-auto relative z-10">
+      <h2 class="font-serif text-4xl sm:text-5xl text-white text-center mb-14 reveal tracking-tight">
+        ¿que reto sale hoy?
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+        
+        <!-- Izquierda: Ruleta Circular Colorida (Canvas) -->
+        <div class="md:col-span-6 flex flex-col items-center reveal">
+          <div class="roulette-wrapper">
+            <div class="roulette-pointer"></div>
+            <canvas id="roulette-canvas" class="w-full h-full rounded-full shadow-2xl border-4 border-neutral-800"></canvas>
+            <button
+              id="spin-btn"
+              class="spin-btn w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-neutral-950 border-4 border-card-yellow text-card-yellow font-bold text-xs sm:text-sm tracking-wider uppercase shadow-xl flex items-center justify-center cursor-pointer"
+            >
+              ¡GIRAR!
+            </button>
+          </div>
+          <p id="remaining-count" class="mt-6 text-neutral-400 text-sm tracking-wide">
+            30 retos disponibles en la ruleta
+          </p>
+        </div>
+
+        <!-- Derecha: Recuadro Amarillo Redondeado -->
+        <div class="md:col-span-6 flex flex-col items-center md:items-stretch reveal">
+          <div
+            id="result-card"
+            class="bg-card-yellow text-neutral-950 rounded-3xl p-7 sm:p-9 shadow-2xl w-full min-h-[270px] flex flex-col justify-between transition-all duration-300"
+          >
+            <!-- Estado inicial -->
+            <div id="result-initial" class="my-auto text-center">
+              <div class="w-12 h-12 rounded-full bg-black/10 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6 text-neutral-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                </svg>
+              </div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold mb-2">
+                ¿Listos para hoy?
+              </h3>
+              <p class="text-neutral-800/90 text-sm sm:text-base leading-relaxed">
+                Gira la ruleta para descubrir qué reto les toca compartir hoy. Los retos completados no vuelven a salir.
+              </p>
+            </div>
+
+            <!-- Estado con reto seleccionado -->
+            <div id="result-active" class="hidden flex-col justify-between h-full">
+              <div>
+                <div class="inline-block px-3 py-1 rounded-full bg-black/10 text-neutral-900 text-xs font-semibold tracking-wider uppercase mb-3" id="result-number">
+                  Reto #01
+                </div>
+                <h3 class="font-serif text-2xl sm:text-3xl font-bold leading-snug mb-3" id="result-title">
+                  Título del reto
+                </h3>
+                <p class="text-neutral-900/85 text-sm sm:text-base leading-relaxed" id="result-desc">
+                  Descripción del reto.
+                </p>
+              </div>
+
+              <div class="mt-6 pt-4 border-t border-black/10 flex flex-col sm:flex-row gap-3">
+                <button
+                  id="complete-btn"
+                  class="flex-1 px-5 py-3 rounded-xl bg-neutral-950 text-white hover:bg-neutral-800 transition-all duration-200 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                >
+                  <svg class="w-4 h-4 text-done-green" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  Marcar como realizado
+                </button>
+              </div>
+            </div>
+
+            <!-- Estado: Todos los retos completados -->
+            <div id="result-all-done" class="hidden my-auto text-center">
+              <div class="text-4xl mb-3">💛</div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold mb-2">
+                ¡Lo lograron!
+              </h3>
+              <p class="text-neutral-800 text-sm sm:text-base leading-relaxed">
+                Completaron los 30 retos para conocerse de nuevo. Cada fecha quedó guardada en su historia.
+              </p>
+            </div>
+          </div>
+
+          <!-- Enlace discreto para reiniciar -->
+          <div class="mt-4 text-center md:text-right">
+            <button
+              id="reset-btn"
+              class="text-xs text-neutral-500 hover:text-neutral-300 underline underline-offset-4 transition-colors cursor-pointer"
+            >
+              Reiniciar todos los retos
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal personalizado de confirmación (sin usar confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+      <h4 class="font-serif text-xl text-white mb-2">¿Reiniciar progreso?</h4>
+      <p class="text-sm text-neutral-400 mb-6">
+        Esto borrará las fechas y volverá a habilitar los 30 retos en la ruleta.
+      </p>
+      <div class="flex gap-3 justify-center">
+        <button id="cancel-reset-btn" class="px-4 py-2 rounded-xl bg-neutral-800 text-neutral-200 hover:bg-neutral-700 text-sm font-medium transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirm-reset-btn" class="px-4 py-2 rounded-xl bg-done-red text-white hover:bg-red-700 text-sm font-medium transition cursor-pointer">
+          Sí, reiniciar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-neutral-900 text-white border border-gold/40 px-5 py-3 rounded-full shadow-xl text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 z-50">
+    ¡Reto marcado como realizado!
+  </div>
+
+  <script>
+    // ==========================================
+    // DATOS DE LOS 30 RETOS
+    // ==========================================
+    const CHALLENGES = [
+      { id: 1, title: "Una parte de mí que no conoces", desc: "Escribe algo de tu infancia, adolescencia o pasado que haya influido en la persona que eres hoy." },
+      { id: 2, title: "Mi pequeño universo", desc: "Dibuja o escribe 10 cosas que te gustan: canciones, comidas, lugares, colores, películas, olores, etc." },
+      { id: 3, title: "Algo que pocas personas saben de mí", desc: "Comparte algo que normalmente no cuentas y explica por qué es importante para ti." },
+      { id: 4, title: "Mi versión de niño/a", desc: "Dibuja cómo eras de pequeño/a y escribe tres cosas que todavía conservas de esa versión de ti." },
+      { id: 5, title: "Lo que me hace sentir en casa", desc: "Describe qué situaciones, personas, acciones o lugares te hacen sentir seguro/a, tranquilo/a y querido/a." },
+      { id: 6, title: "Si nuestra historia fuera una película", desc: "Inventa su título, género, portada y una pequeña sinopsis." },
+      { id: 7, title: "Un recuerdo que guardaría para siempre", desc: "Elige un momento de su relación que te gustaría volver a vivir. Dibújalo o descríbelo." },
+      { id: 8, title: "Lo que pensé cuando te conocí", desc: "Escribe qué impresión tuviste de tu pareja al conocerla y qué ha cambiado desde entonces." },
+      { id: 9, title: "Nuestra cápsula del tiempo", desc: "Escribe cinco cosas de su relación que quisieras que nunca cambien." },
+      { id: 10, title: "Una canción para nosotros", desc: "Elige una canción que represente su relación. Escribe por qué la elegiste y qué parte de su historia te recuerda." },
+      { id: 11, title: "Así me siento amado/a", desc: "Escribe cinco acciones pequeñas que hacen que te sientas querido/a. Pueden ser detalles, palabras, gestos o iniciativas." },
+      { id: 12, title: "Cuando estoy triste, necesito...", desc: "Describe cómo sueles comportarte cuando estás mal y qué esperas de tu pareja en esos momentos." },
+      { id: 13, title: "Mi diccionario del amor", desc: "Completa estas frases: Me siento importante cuando..., Me siento escuchado/a cuando..., Me siento acompañado/a cuando..., Me cuesta expresar que necesito..." },
+      { id: 14, title: "Algo que quiero agradecerte", desc: "Escribe tres cosas que tu pareja haya hecho por ti y que quizás nunca hayas agradecido suficientemente." },
+      { id: 15, title: "Cómo puedes acompañarme mejor", desc: "Describe tres maneras concretas en las que tu pareja podría acompañarte emocionalmente sin tener que adivinar lo que necesitas." },
+      { id: 16, title: "Mis límites importantes", desc: "Escribe tres límites personales que consideras necesarios para sentirte respetado/a en una relación." },
+      { id: 17, title: "Lo que para mí significa fidelidad", desc: "Explica qué significa ser fiel para ti, tanto en acciones como en comportamientos y decisiones." },
+      { id: 18, title: "Una regla que quiero que construyamos juntos", desc: "Propón un acuerdo que consideres importante para cuidar su relación. Explica por qué." },
+      { id: 19, title: "Cómo quiero que resolvamos nuestros conflictos", desc: "Escribe qué necesitas durante una discusión, qué comportamientos te lastiman y qué te ayudaría a llegar a una solución." },
+      { id: 20, title: "Lo que nunca debería faltar entre nosotros", desc: "Dibuja o escribe cinco principios que consideras indispensables en su relación." },
+      { id: 21, title: "Retrato de mi persona favorita", desc: "Dibuja a tu pareja sin buscar perfección. Alrededor, escribe cinco características que admiras de ella." },
+      { id: 22, title: "Una cita que todavía no hemos tenido", desc: "Diseña una cita ideal juntos, con lugar, comida, actividad y pequeños detalles." },
+      { id: 23, title: "Si fueras un lugar, serías...", desc: "Compara a tu pareja con un lugar, animal, estación del año, color y canción. Explica tus elecciones." },
+      { id: 24, title: "Poema sin reglas", desc: "Escribe un poema corto inspirado en tu pareja. No tiene que rimar ni ser perfecto." },
+      { id: 25, title: "Nuestro manual de instrucciones", desc: "Escribe cinco instrucciones para entenderte mejor. Ejemplo: «Si estoy callado/a, no siempre significa que esté molesto/a»." },
+      { id: 26, title: "Nosotros dentro de un año", desc: "Describe cómo imaginas su relación dentro de un año y qué te gustaría que ambos hayan construido." },
+      { id: 27, title: "Tres experiencias que quiero vivir contigo", desc: "Escribe tres experiencias que quisieras compartir con tu pareja y por qué." },
+      { id: 28, title: "Nuestro contrato de cuidado", desc: "Escribe tres compromisos personales que estás dispuesto/a a asumir para cuidar la relación. No promesas imposibles: acciones reales." },
+      { id: 29, title: "Una carta para un día difícil", desc: "Escribe una carta que tu pareja pueda leer cuando tenga un día complicado, esté desanimada o dude de sí misma." },
+      { id: 30, title: "Lo que elijo construir contigo", desc: "Escribe qué significa para ti esta relación, qué quieres seguir construyendo y qué estás dispuesto/a a aportar." }
+    ];
+
+    // Colores vibrantes para los segmentos de la ruleta
+    const WHEEL_COLORS = [
+      '#e63946', // Rojo
+      '#f4a261', // Naranja
+      '#f4c430', // Amarillo
+      '#2a9d8f', // Verde agua
+      '#3a86ff', // Azul
+      '#4cc9f0'  // Celeste
+    ];
+
+    // Claves de localStorage
+    const STORAGE_KEY_DONE = 'retos30_completed_v1';
+    const STORAGE_KEY_PHOTO = 'retos30_photo_v1';
+
+    // Estado de la app
+    let completedMap = {}; // { [id]: "DD/MM/YYYY" }
+    let currentSelectedChallenge = null;
+    let wheelRotation = 0; // En radianes
+    let isSpinning = false;
+
+    // ==========================================
+    // UTILIDADES
+    // ==========================================
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_DONE);
+        if (saved) completedMap = JSON.parse(saved);
+      } catch (e) {
+        completedMap = {};
+      }
+      try {
+        const savedPhoto = localStorage.getItem(STORAGE_KEY_PHOTO);
+        if (savedPhoto) {
+          document.getElementById('couple-photo').src = savedPhoto;
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DONE, JSON.stringify(completedMap));
+      } catch (e) {}
+    }
+
+    function getTodayFormatted() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function getPendingChallenges() {
+      return CHALLENGES.filter(c => !completedMap[c.id]);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    // ==========================================
+    // FOTO DE PAREJA (Upload + localStorage)
+    // ==========================================
+    document.getElementById('photo-upload').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        document.getElementById('couple-photo').src = dataUrl;
+        try {
+          localStorage.setItem(STORAGE_KEY_PHOTO, dataUrl);
+          showToast('Foto actualizada correctamente');
+        } catch (err) {
+          showToast('Foto mostrada (demasiado grande para guardar)');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ==========================================
+    // RENDERIZADO DE LA LISTA DE 30 RETOS
+    // ==========================================
+    function renderChallengesList() {
+      const col1 = document.getElementById('challenges-col-1');
+      const col2 = document.getElementById('challenges-col-2');
+      col1.innerHTML = '';
+      col2.innerHTML = '';
+
+      let doneCount = 0;
+
+      CHALLENGES.forEach((item, index) => {
+        const doneDate = completedMap[item.id];
+        if (doneDate) doneCount++;
+
+        const numStr = String(item.id).padStart(2, '0');
+        const el = document.createElement('div');
+        el.id = `challenge-item-${item.id}`;
+        el.className = `challenge-item p-3.5 rounded-xl border border-transparent ${doneDate ? 'challenge-completed bg-neutral-50/80' : 'hover:border-gold/25'}`;
+
+        el.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5">
+            <div class="challenge-text text-sm leading-relaxed flex-1">
+              <span class="font-semibold text-neutral-900">${numStr}. ${item.title}</span>
+              <span class="text-neutral-600"> — ${item.desc}</span>
+            </div>
+            ${doneDate ? `
+              <div class="flex items-center gap-2 shrink-0 text-xs font-semibold pt-0.5 whitespace-nowrap">
+                <span class="text-done-red">${doneDate}</span>
+                <span class="text-done-green">Realizado</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        if (index < 15) {
+          col1.appendChild(el);
+        } else {
+          col2.appendChild(el);
+        }
+      });
+
+      // Actualizar barra de progreso
+      const progressText = document.getElementById('progress-text');
+      const progressBar = document.getElementById('progress-bar');
+      progressText.textContent = `${doneCount} / ${CHALLENGES.length} completados`;
+      progressBar.style.width = `${(doneCount / CHALLENGES.length) * 100}%`;
+
+      // Actualizar contador debajo de la ruleta
+      const remaining = CHALLENGES.length - doneCount;
+      const remEl = document.getElementById('remaining-count');
+      if (remaining === 0) {
+        remEl.textContent = '¡Todos los retos han sido completados!';
+      } else if (remaining === 1) {
+        remEl.textContent = '1 reto disponible en la ruleta';
+      } else {
+        remEl.textContent = `${remaining} retos disponibles en la ruleta`;
+      }
+
+      // Mostrar estado "Todos completados" en la tarjeta si corresponde
+      updateResultCardVisibility();
+    }
+
+    // ==========================================
+    // RULETA HTML5 CANVAS
+    // ==========================================
+    const rouletteCanvas = document.getElementById('roulette-canvas');
+    const rCtx = rouletteCanvas.getContext('2d');
+
+    function resizeAndDrawWheel() {
+      const rect = rouletteCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(240, Math.floor(rect.width));
+      rouletteCanvas.width = size * dpr;
+      rouletteCanvas.height = size * dpr;
+      rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel(size);
+    }
+
+    function drawWheel(size) {
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 4;
+      const pending = getPendingChallenges();
+
+      rCtx.clearRect(0, 0, size, size);
+
+      if (pending.length === 0) {
+        // Ruleta dorada de celebración cuando ya no quedan retos
+        rCtx.beginPath();
+        rCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        rCtx.fillStyle = '#d4a942';
+        rCtx.fill();
+        rCtx.lineWidth = 4;
+        rCtx.strokeStyle = '#ffffff';
+        rCtx.stroke();
+
+        rCtx.fillStyle = '#111111';
+        rCtx.font = 'bold 18px "Playfair Display", serif';
+        rCtx.textAlign = 'center';
+        rCtx.fillText('¡30/30!', cx, cy - 36);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / pending.length;
+
+      pending.forEach((challenge, i) => {
+        const startAngle = wheelRotation + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+
+        // Segmento
+        rCtx.beginPath();
+        rCtx.moveTo(cx, cy);
+        rCtx.arc(cx, cy, radius, startAngle, endAngle);
+        rCtx.closePath();
+        rCtx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        rCtx.fill();
+
+        // Borde definido
+        rCtx.lineWidth = 2;
+        rCtx.strokeStyle = '#111111';
+        rCtx.stroke();
+
+        // Número del reto
+        rCtx.save();
+        rCtx.translate(cx, cy);
+        rCtx.rotate(startAngle + sliceAngle / 2);
+        rCtx.textAlign = 'right';
+        rCtx.fillStyle = '#111111';
+        const fontSize = pending.length > 20 ? 12 : pending.length > 10 ? 14 : 16;
+        rCtx.font = `bold ${fontSize}px Inter, sans-serif`;
+        rCtx.fillText(String(challenge.id).padStart(2, '0'), radius - 14, fontSize / 3);
+        rCtx.restore();
+      });
+
+      // Aro interior sutil
+      rCtx.beginPath();
+      rCtx.arc(cx, cy, radius * 0.28, 0, Math.PI * 2);
+      rCtx.fillStyle = '#0a0a0a';
+      rCtx.fill();
+    }
+
+    function spinWheel() {
+      const pending = getPendingChallenges();
+      if (isSpinning || pending.length === 0) return;
+
+      isSpinning = true;
+      const spinBtn = document.getElementById('spin-btn');
+      spinBtn.disabled = true;
+
+      // Elegir un índice ganador al azar entre los pendientes
+      const winnerIndex = Math.floor(Math.random() * pending.length);
+      const sliceAngle = (Math.PI * 2) / pending.length;
+
+      // La flecha superior está en -Math.PI / 2 (12 en punto)
+      const pointerAngle = -Math.PI / 2;
+      const targetSliceCenter = winnerIndex * sliceAngle + sliceAngle / 2;
+      const currentMod = wheelRotation % (Math.PI * 2);
+      let desiredFinalMod = (pointerAngle - targetSliceCenter) % (Math.PI * 2);
+      if (desiredFinalMod < 0) desiredFinalMod += Math.PI * 2;
+
+      const extraTurns = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+      const delta = extraTurns + ((desiredFinalMod - currentMod + Math.PI * 2) % (Math.PI * 2));
+      const startRotation = wheelRotation;
+      const duration = 4200; // ms
+      const startTime = performance.now();
+
+      function easeOutQuart(t) {
+        return 1 - Math.pow(1 - t, 4);
+      }
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutQuart(progress);
+        wheelRotation = startRotation + delta * eased;
+
+        const rect = rouletteCanvas.parentElement.getBoundingClientRect();
+        drawWheel(Math.max(240, Math.floor(rect.width)));
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          spinBtn.disabled = false;
+          currentSelectedChallenge = pending[winnerIndex];
+          showSelectedChallenge(currentSelectedChallenge);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // ==========================================
+    // RECUADRO AMARILLO DE RESULTADO
+    // ==========================================
+    function updateResultCardVisibility() {
+      const pending = getPendingChallenges();
+      const initialEl = document.getElementById('result-initial');
+      const activeEl = document.getElementById('result-active');
+      const allDoneEl = document.getElementById('result-all-done');
+      const spinBtn = document.getElementById('spin-btn');
+
+      if (pending.length === 0) {
+        initialEl.classList.add('hidden');
+        activeEl.classList.add('hidden');
+        activeEl.classList.remove('flex');
+        allDoneEl.classList.remove('hidden');
+        spinBtn.disabled = true;
+        spinBtn.textContent = 'LISTO';
+        return;
+      }
+
+      spinBtn.disabled = false;
+      spinBtn.textContent = '¡GIRAR!';
+      allDoneEl.classList.add('hidden');
+
+      if (currentSelectedChallenge && !completedMap[currentSelectedChallenge.id]) {
+        initialEl.classList.add('hidden');
+        activeEl.classList.remove('hidden');
+        activeEl.classList.add('flex');
+      } else {
+        activeEl.classList.add('hidden');
+        activeEl.classList.remove('flex');
+        initialEl.classList.remove('hidden');
+      }
+    }
+
+    function showSelectedChallenge(challenge) {
+      const card = document.getElementById('result-card');
+      document.getElementById('result-number').textContent = `Reto #${String(challenge.id).padStart(2, '0')}`;
+      document.getElementById('result-title').textContent = challenge.title;
+      document.getElementById('result-desc').textContent = challenge.desc;
+
+      updateResultCardVisibility();
+
+      // Animación suave del recuadro amarillo
+      card.classList.remove('card-pop');
+      void card.offsetWidth;
+      card.classList.add('card-pop');
+    }
+
+    // Marcar reto como realizado
+    document.getElementById('complete-btn').addEventListener('click', () => {
+      if (!currentSelectedChallenge) return;
+      const id = currentSelectedChallenge.id;
+      completedMap[id] = getTodayFormatted();
+      saveState();
+
+      currentSelectedChallenge = null;
+      renderChallengesList();
+      resizeAndDrawWheel();
+      launchConfetti();
+      showToast(`Reto #${String(id).padStart(2, '0')} marcado como realizado`);
+    });
+
+    // Botón girar
+    document.getElementById('spin-btn').addEventListener('click', spinWheel);
+
+    // Reiniciar todos los retos (con modal)
+    const confirmModal = document.getElementById('confirm-modal');
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    });
+    document.getElementById('cancel-reset-btn').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    });
+    document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      completedMap = {};
+      currentSelectedChallenge = null;
+      wheelRotation = 0;
+      saveState();
+      renderChallengesList();
+      resizeAndDrawWheel();
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+      showToast('Todos los retos fueron reiniciados');
+    });
+
+    // ==========================================
+    // CONFETI SUTIL (Canvas Overlay)
+    // ==========================================
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#f4c430', '#d4a942', '#e63946', '#16a34a', '#ffffff'];
+      const particles = Array.from({ length: 65 }, () => ({
+        x: window.innerWidth / 2 + (Math.random() - 0.5) * 180,
+        y: window.innerHeight * 0.55,
+        vx: (Math.random() - 0.5) * 9,
+        vy: -(Math.random() * 10 + 5),
+        size: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: 1,
+        rotation: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.2
+      }));
+
+      let frame = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.26; // gravedad suave
+          p.rotation += p.vr;
+          p.alpha -= 0.014;
+          if (p.alpha > 0) {
+            alive = true;
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx.restore();
+          }
+        });
+        frame++;
+        if (alive && frame < 140) {
+          requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ==========================================
+    // INTERSECTION OBSERVER (Fade-in sutil al scroll)
+    // ==========================================
+    function initScrollReveal() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    }
+
+    // ==========================================
+    // INICIALIZACIÓN
+    // ==========================================
+    window.addEventListener('resize', () => {
+      if (!isSpinning) resizeAndDrawWheel();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderChallengesList();
+      resizeAndDrawWheel();
+      initScrollReveal();
+    });
+  </script>
+</body>
+</html>
